@@ -525,7 +525,7 @@
     padding: 0.25rem;
     text-align: center;
   }
-  .mock-grid > span {
+  .mock-grid > :is(span, .mock-attachment) {
     display: grid;
     justify-items: center;
     align-content: start;
@@ -591,6 +591,7 @@
   .mock-photo {
     display: grid;
     place-items: center;
+    inline-size: 100%;
     min-block-size: 4.5rem;
     margin-block: 0.5rem;
     border-radius: 0.5rem;
@@ -770,6 +771,25 @@
   .wa-field span:first-of-type {
     flex: 1;
   }
+  .wa-message-choice {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.25rem;
+    min-inline-size: 0;
+    border-radius: 0.375rem;
+    text-align: start;
+  }
+  .wa-attachment-field {
+    gap: 0.5rem;
+    padding: 0.375rem;
+  }
+  .wa-clip {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 0.375rem;
+  }
   .wa-recording {
     flex-wrap: wrap;
     gap: 0.5rem;
@@ -787,7 +807,6 @@
     color: #75382e;
     white-space: nowrap;
   }
-  .wa-field span.target-outline,
   .wa-call span.target-outline {
     border-radius: 0.25rem;
   }
@@ -818,11 +837,18 @@
     }
   }
 
+  @container (max-width: 18rem) {
+    .wa-attachment-field > svg,
+    .wa-message-choice svg {
+      display: none;
+    }
+  }
+
   .wa-send.visual-choice {
     inline-size: 3rem;
     block-size: 3rem;
   }
-  .wa-send.visual-choice.target-outline:is(:hover, :active) {
+  .wa-send.visual-choice:is(:hover, :active) {
     background: var(--green-dark);
   }
 

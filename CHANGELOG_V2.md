@@ -24,6 +24,12 @@ Refinamento do protótipo de Interação Humano-Computador da UFLA, a partir da 
 
 **Verificação da fase:** compilação, TypeScript estrito, formatação e diff; regressão dos fluxos anteriores, visita às 41 etapas e verificação de layout em 320, 360, 390, 412 e 768 px com texto ampliado. Exercícios testados com clique e teclado, com auditoria automatizada axe em telas representativas.
 
+### Ajuste após revisão local — Feedback nas ilustrações do WhatsApp
+
+O campo **Mensagem** no passo 2 de **Como enviar uma mensagem** e o **clipe**, a **Galeria** e a **seta de envio** nos passos 2 a 4 de **Como enviar uma foto** agora respondem como a escolha da conversa no passo 1. Os controles confirmam a escolha certa ou dão uma dica contextual e mantêm o usuário no mesmo passo (`src/StepVisual.tsx`, `src/ReferenceExample.tsx`, `src/index.css`).
+
+**Verificação:** compilação e TypeScript estrito; feedback para os quatro controles e suas alternativas testado com mouse, teclado e toque emulado. Regressão dos tutoriais e das duas práticas, verificação de layout nas cinco larguras e auditoria axe nas ilustrações alteradas.
+
 ## Provas de conceito funcionais
 
 ### Fase 3 — Envio de áudio no WhatsApp

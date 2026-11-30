@@ -60,29 +60,39 @@ export default function ReferenceExample({
       )}
       {scene === "attachments" && (
         <div className="mock-grid">
-          <span>
-            <Camera />
+          <VisualChoice name="Câmera" className="mock-attachment" onAnswer={onAnswer}>
+            <Camera aria-hidden="true" />
             Câmera
-          </span>
-          <span className="target-outline">
-            <Images />
+          </VisualChoice>
+          <VisualChoice
+            name="Galeria"
+            className="mock-attachment target-outline"
+            correct
+            onAnswer={onAnswer}
+          >
+            <Images aria-hidden="true" />
             Galeria
-          </span>
-          <span>
-            <ContactRound />
+          </VisualChoice>
+          <VisualChoice name="Contato" className="mock-attachment" onAnswer={onAnswer}>
+            <ContactRound aria-hidden="true" />
             Contato
-          </span>
+          </VisualChoice>
         </div>
       )}
       {scene === "photo-preview" && (
         <>
-          <PhotoExample />
+          <PhotoExample onAnswer={onAnswer} />
           <div className="mock-actions">
             <span>Ana</span>
-            <span className="mock-pill target-outline">
-              <Send size={20} />
+            <VisualChoice
+              name="Enviar foto"
+              className="mock-pill target-outline"
+              correct
+              onAnswer={onAnswer}
+            >
+              <Send size={20} aria-hidden="true" />
               Enviar
-            </span>
+            </VisualChoice>
           </div>
         </>
       )}
@@ -353,10 +363,10 @@ export default function ReferenceExample({
   );
 }
 
-function PhotoExample() {
+function PhotoExample({ onAnswer }: { onAnswer?: (correct: boolean) => void }) {
   return (
-    <div className="mock-photo">
-      <Image size={42} />
-    </div>
+    <VisualChoice name="Prévia da foto" className="mock-photo" onAnswer={onAnswer}>
+      <Image size={42} aria-hidden="true" />
+    </VisualChoice>
   );
 }
