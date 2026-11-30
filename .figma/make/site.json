@@ -1,0 +1,12 @@
+{
+  "title": "Decifrando o Celular",
+  "language": "pt-BR",
+  "description": "Aprenda a usar o celular Android com tutoriais passo a passo. Projeto acadêmico de IHC da Universidade Federal de Lavras.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
