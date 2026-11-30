@@ -79,7 +79,7 @@ export const apps: LearningApp[] = [
     mark: whatsapp,
     tasks: [
       {
-        name: "Enviar uma mensagem",
+        name: "Como enviar uma mensagem",
         icon: Send,
         steps: [
           conversation(
@@ -102,7 +102,7 @@ export const apps: LearningApp[] = [
         ],
       },
       {
-        name: "Enviar um áudio",
+        name: "Como enviar um áudio",
         icon: Mic,
         practice:
           "No WhatsApp, escolha uma conversa com alguém de confiança e experimente mandar um áudio curto, como “Olá, estou praticando!”.",
@@ -137,7 +137,7 @@ export const apps: LearningApp[] = [
         ],
       },
       {
-        name: "Enviar uma foto",
+        name: "Como enviar uma foto",
         icon: Images,
         steps: [
           conversation(
@@ -167,7 +167,7 @@ export const apps: LearningApp[] = [
         ],
       },
       {
-        name: "Fazer uma chamada",
+        name: "Como fazer uma chamada",
         icon: Phone,
         steps: [
           conversation(
@@ -190,7 +190,7 @@ export const apps: LearningApp[] = [
         ],
       },
       {
-        name: "Adicionar um contato",
+        name: "Como adicionar um contato",
         icon: ContactRound,
         more: true,
         steps: [
@@ -218,7 +218,7 @@ export const apps: LearningApp[] = [
         ],
       },
       {
-        name: "Fazer uma videochamada",
+        name: "Como fazer uma videochamada",
         icon: Video,
         more: true,
         steps: [
@@ -252,7 +252,7 @@ export const apps: LearningApp[] = [
     mark: Phone,
     tasks: [
       {
-        name: "Fazer uma ligação",
+        name: "Como fazer uma ligação",
         icon: Phone,
         steps: [
           step(
@@ -289,7 +289,7 @@ export const apps: LearningApp[] = [
     mark: google,
     tasks: [
       {
-        name: "Pesquisar na internet",
+        name: "Como pesquisar na internet",
         icon: Search,
         steps: [
           step(
@@ -327,7 +327,7 @@ export const apps: LearningApp[] = [
     mark: Settings,
     tasks: [
       {
-        name: "Aumentar as letras do celular",
+        name: "Como aumentar as letras do celular",
         icon: Type,
         steps: [
           step(
@@ -364,7 +364,7 @@ export const apps: LearningApp[] = [
     mark: instagram,
     tasks: [
       {
-        name: "Procurar um perfil",
+        name: "Como procurar um perfil",
         icon: Search,
         steps: [
           step(
@@ -401,7 +401,7 @@ export const apps: LearningApp[] = [
     mark: tiktok,
     tasks: [
       {
-        name: "Pesquisar um vídeo",
+        name: "Como pesquisar um vídeo",
         icon: Search,
         steps: [
           step(
@@ -438,7 +438,7 @@ export const apps: LearningApp[] = [
     mark: Banknote,
     tasks: [
       {
-        name: "Acessar o banco com segurança",
+        name: "Como acessar o banco com segurança",
         icon: LockKeyhole,
         practice:
           "Use apenas o app oficial. Em caso de dúvida, procure um canal de atendimento do seu banco que você já conhece.",
@@ -467,7 +467,7 @@ export const apps: LearningApp[] = [
         ],
       },
       {
-        name: "Conferir um Pix antes de enviar",
+        name: "Como conferir um Pix antes de enviar",
         icon: Banknote,
         practice:
           "Ao fazer um Pix no seu banco, revise o destinatário e o valor. Se houver dúvida ou pressão para pagar, não confirme.",

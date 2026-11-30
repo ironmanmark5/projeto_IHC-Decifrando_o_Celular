@@ -3,9 +3,12 @@ import {
   ArrowLeft,
   ArrowRight,
   AudioLines,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronRight,
+  CircleHelp,
+  Gamepad2,
   House,
   LayoutGrid,
   List,
@@ -21,9 +24,11 @@ import StepVisual from "./StepVisual";
 import { apps } from "./tutorials";
 import type { LearningApp } from "./tutorials";
 
+type AppSelection = { app: LearningApp; origin: "home" | "apps" };
+type LeaveDestination = { screen: "home" | "closed" } | ({ screen: "tasks" } & AppSelection);
 type View =
-  | { screen: "home" | "apps" | "closed" }
-  | { screen: "tasks"; app: LearningApp; origin: "home" | "apps" }
+  | LeaveDestination
+  | { screen: "help" | "apps" }
   | {
       screen: "tutorial" | "finish";
       app: LearningApp;
@@ -34,6 +39,22 @@ type View =
 
 type AudioState = "idle" | "loading" | "playing";
 const textSizeKey = "decifrando-celular:large-text";
+const homeDescription =
+  "Aprenda a usar os aplicativos do seu celular com orientações simples e atividades práticas.";
+const guideSteps = [
+  { icon: Smartphone, text: "Escolha um aplicativo." },
+  { icon: List, text: "Escolha o que deseja aprender." },
+  { icon: BookOpen, text: "Siga as instruções." },
+  { icon: Gamepad2, text: "Pratique em uma simulação, quando disponível." },
+  { icon: RotateCcw, text: "Repita quantas vezes precisar." },
+];
+const guideNote =
+  "Os tutoriais mostram como fazer. Na simulação, você pode praticar sem alterar nada no seu celular.";
+const leaveCopy = {
+  home: { title: "Quer voltar ao início?", action: "Voltar ao início" },
+  tasks: { title: "Quer voltar às tarefas?", action: "Voltar às tarefas" },
+  closed: { title: "Quer sair do aplicativo?", action: "Sair do aplicativo" },
+};
 
 function readTextPreference() {
   try {
@@ -50,6 +71,7 @@ export default function App() {
   const [audio, setAudio] = useState<AudioState>("idle");
   const [heard, setHeard] = useState(false);
   const [notice, setNotice] = useState("");
+  const [pendingLeave, setPendingLeave] = useState<LeaveDestination | null>(null);
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const exitDialog = useRef<HTMLDialogElement>(null);
   const safeExitChoice = useRef<HTMLButtonElement>(null);
@@ -61,18 +83,22 @@ export default function App() {
   const stepIndex = "stepIndex" in view ? view.stepIndex : 0;
   const step = task?.steps[stepIndex];
   const progress = task ? `Passo ${stepIndex + 1} de ${task.steps.length}` : "";
+  const hasProgress = screen === "tutorial" && stepIndex > 0;
+  const leave = pendingLeave && leaveCopy[pendingLeave.screen];
   const title =
     screen === "home"
       ? "O que você quer aprender?"
       : screen === "apps"
         ? "Outros aplicativos"
         : screen === "tasks"
-          ? "O que você quer fazer?"
+          ? "O que você quer aprender?"
           : screen === "tutorial"
             ? (step?.title ?? "")
             : screen === "finish"
               ? "Fim do tutorial"
-              : "Sessão encerrada";
+              : screen === "help"
+                ? "Como usar este guia"
+                : "Sessão encerrada";
   const practice =
     task?.practice ??
     `Quando quiser praticar, abra ${app?.id === "configuracoes" ? "as Configurações do Android" : `o aplicativo ${app?.id === "google" ? "Google" : app?.name}`} no celular e siga os passos com calma.`;
@@ -101,6 +127,12 @@ export default function App() {
     pageBody.current?.scrollTo(0, 0);
     heading.current?.focus();
   }, [view, stopAudio]);
+
+  useEffect(() => {
+    if (!pendingLeave) return;
+    exitDialog.current?.showModal();
+    safeExitChoice.current?.focus({ preventScroll: true });
+  }, [pendingLeave]);
 
   useEffect(() => {
     try {
@@ -163,39 +195,46 @@ export default function App() {
         typeof step.visual === "object"
           ? `Onde procurar: ${step.visual.location}. ${step.target}.`
           : `Na ilustração: ${step.target}.`;
-      read(`${progress}. ${step.title}. ${step.text} ${reference} ${step.note ?? ""}`);
+      read(
+        `Tutorial passo a passo. ${progress}. ${step.title}. ${step.text} ${reference} ${step.note ?? ""}`,
+      );
       return;
     }
     const content =
       screen === "home"
-        ? "Escolha WhatsApp, Telefone, Internet ou Outros aplicativos."
+        ? `${homeDescription} Escolha WhatsApp, Telefone, Internet ou Outros aplicativos. Para saber como começar, abra Como usar este guia.`
         : screen === "apps"
           ? "Escolha Configurações, Instagram, TikTok ou Banco e Pix. Você também pode abrir a lista dos aplicativos da tela inicial."
           : screen === "tasks"
             ? `${app?.name}. ${app?.tasks.map((t) => t.name).join(". ")}. ${app?.tasks.some((t) => t.more) ? "Abra Mais tarefas para encontrar as últimas opções." : ""}`
             : screen === "finish"
               ? `${task?.name}. ${practice} Você pode repetir o tutorial, voltar às tarefas ou ao início.`
-              : "Toque em Abrir novamente para voltar à tela inicial.";
+              : screen === "help"
+                ? `${guideSteps.map(({ text }) => text).join(" ")} ${guideNote}`
+                : "Toque em Abrir novamente para voltar à tela inicial.";
     read(`${title} ${content}`);
   }
 
   function tasks() {
-    if ("app" in view) setView({ screen: "tasks", app: view.app, origin: view.origin });
+    if ("app" in view) requestLeave({ screen: "tasks", app: view.app, origin: view.origin });
   }
 
   function goHome() {
-    setView({ screen: "home" });
+    requestLeave({ screen: "home" });
   }
 
   function choose(selected: LearningApp, origin: "home" | "apps") {
     setView({ screen: "tasks", app: selected, origin });
   }
 
-  function showExit() {
+  function requestLeave(destination: LeaveDestination) {
+    if (!hasProgress && destination.screen !== "closed") {
+      setView(destination);
+      return;
+    }
     stopAudio();
     setNotice("");
-    exitDialog.current?.showModal();
-    safeExitChoice.current?.focus({ preventScroll: true });
+    setPendingLeave(destination);
   }
 
   const taskList = (more: boolean) =>
@@ -246,7 +285,11 @@ export default function App() {
             </span>
           </div>
           {screen !== "closed" && (
-            <button type="button" className="button button-exit" onClick={showExit}>
+            <button
+              type="button"
+              className="button button-exit"
+              onClick={() => requestLeave({ screen: "closed" })}
+            >
               <X size={22} aria-hidden="true" />
               Sair
             </button>
@@ -256,6 +299,10 @@ export default function App() {
         <main className="content">
           {screen !== "home" && screen !== "closed" && (
             <nav className="page-navigation" aria-label="Navegação entre telas">
+              <button type="button" className="button button-home" onClick={goHome}>
+                <House size={21} aria-hidden="true" />
+                Início
+              </button>
               {screen === "tutorial" && (
                 <button type="button" className="button button-back" onClick={tasks}>
                   <List size={22} aria-hidden="true" />
@@ -282,10 +329,6 @@ export default function App() {
                   Voltar aos aplicativos
                 </button>
               )}
-              <button type="button" className="button button-back" onClick={goHome}>
-                <House size={21} aria-hidden="true" />
-                Início
-              </button>
             </nav>
           )}
 
@@ -298,6 +341,7 @@ export default function App() {
             )}
             {screen === "tutorial" && task && (
               <div id="instruction-context">
+                <p className="tutorial-label">Tutorial passo a passo</p>
                 <p className="section-label">
                   {app?.name} <span aria-hidden="true">/</span> {task.name}
                 </p>
@@ -323,7 +367,7 @@ export default function App() {
             >
               {title}
             </h1>
-            {screen === "home" && <p>Escolha um aplicativo para começar.</p>}
+            {screen === "home" && <p>{homeDescription}</p>}
             {screen === "apps" && <p>Escolha um aplicativo para aprender.</p>}
             {screen === "tasks" && <p>Escolha uma tarefa para ver o passo a passo.</p>}
           </div>
@@ -352,15 +396,20 @@ export default function App() {
               ) : (
                 <Type size={21} aria-hidden="true" />
               )}
-              Texto maior
+              {largeText ? "Texto aumentado — ativo" : "Aumentar texto"}
             </button>
           </div>
+          {largeText && (
+            <p className="text-size-hint">Toque novamente para voltar ao tamanho padrão.</p>
+          )}
           <div role="status" aria-live="polite" aria-atomic="true">
             {(notice || audio !== "idle") && (
               <p className={`feedback${notice ? " feedback-error" : ""}`}>
                 {!notice && <AudioLines size={21} aria-hidden="true" />}
                 {notice ||
-                  (audio === "loading" ? "Preparando a leitura…" : "Leitura em reprodução.")}
+                  (audio === "loading"
+                    ? "Preparando a leitura..."
+                    : "Lendo a instrução em voz alta")}
               </p>
             )}
           </div>
@@ -376,7 +425,33 @@ export default function App() {
                   onClick={() => setView({ screen: "apps" })}
                 />
               </li>
+              <li>
+                <Option
+                  label="Como usar este guia"
+                  subtitle="Veja como aprender e praticar"
+                  icon={CircleHelp}
+                  onClick={() => setView({ screen: "help" })}
+                />
+              </li>
             </ul>
+          )}
+
+          {screen === "help" && (
+            <>
+              <ol className="guide-steps" role="list">
+                {guideSteps.map(({ icon: Icon, text }, index) => (
+                  <li key={text}>
+                    <span className="app-mark fallback">
+                      <Icon size={24} aria-hidden="true" />
+                    </span>
+                    <span>
+                      <strong>{index + 1}.</strong> {text}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p className="guide-note">{guideNote}</p>
+            </>
           )}
 
           {screen === "apps" && (
@@ -400,7 +475,9 @@ export default function App() {
           {screen === "tutorial" && task && step && (
             <>
               <section aria-label="Instrução deste passo" className="instruction">
-                <p>{step.text}</p>
+                <p className={audio === "playing" ? "narrated-instruction" : undefined}>
+                  {step.text}
+                </p>
                 <StepVisual step={step} app={view.app} />
                 {step.note && <p className="context-note">{step.note}</p>}
               </section>
@@ -432,6 +509,10 @@ export default function App() {
                 <button type="button" className="button button-secondary" onClick={tasks}>
                   <List size={22} aria-hidden="true" />
                   Voltar às tarefas
+                </button>
+                <button type="button" className="button button-home" onClick={goHome}>
+                  <House size={22} aria-hidden="true" />
+                  Voltar ao início
                 </button>
               </div>
             </>
@@ -492,11 +573,12 @@ export default function App() {
         className="exit-dialog"
         aria-labelledby="exit-title"
         aria-describedby="exit-description"
+        onClose={() => setPendingLeave(null)}
       >
-        <h2 id="exit-title">Quer sair do aplicativo?</h2>
+        <h2 id="exit-title">{leave?.title}</h2>
         <p id="exit-description">
-          {screen === "tutorial"
-            ? "Ao continuar aprendendo, você fica no mesmo passo. Se sair, o tutorial volta ao início."
+          {hasProgress
+            ? "Sua atividade atual será encerrada se você confirmar. Para ficar onde está, escolha Continuar aprendendo."
             : "Sair encerra a sessão deste protótipo. O navegador continua aberto."}
         </p>
         <div className="lesson-actions">
@@ -510,14 +592,13 @@ export default function App() {
           </button>
           <button
             type="button"
-            className="button button-exit"
+            className={`button ${pendingLeave?.screen === "closed" ? "button-exit" : "button-secondary"}`}
             onClick={() => {
               exitDialog.current?.close();
-              setView({ screen: "closed" });
+              if (pendingLeave) setView(pendingLeave);
             }}
           >
-            <X size={22} aria-hidden="true" />
-            Sair do aplicativo
+            {leave?.action}
           </button>
         </div>
       </dialog>
