@@ -146,20 +146,28 @@ export default function ReferenceExample({
       )}
       {(scene === "dial-pad" || scene === "dial-call") && (
         <>
-          <p className="mock-row">
-            <Phone size={20} />
+          <VisualChoice className="mock-row" name="Número digitado" onAnswer={onAnswer}>
+            <Phone size={20} aria-hidden="true" />
             {scene === "dial-call" ? "(00) 00000-0000" : "Digite o número"}
-          </p>
-          <div className={`mock-dial${scene === "dial-pad" ? " target-outline" : ""}`}>
+          </VisualChoice>
+          <div
+            className={`mock-dial${scene === "dial-pad" ? " target-outline" : ""}`}
+            aria-hidden="true"
+          >
             {"123456789*0#".split("").map((key) => (
               <span key={key}>{key}</span>
             ))}
           </div>
           <div className="mock-actions">
-            <span className={`mock-pill${scene === "dial-call" ? " target-outline" : ""}`}>
-              <Phone size={20} />
+            <VisualChoice
+              className={`mock-pill${scene === "dial-call" ? " target-outline" : ""}`}
+              name="Ligar"
+              correct
+              onAnswer={onAnswer}
+            >
+              <Phone size={20} aria-hidden="true" />
               Ligar
-            </span>
+            </VisualChoice>
           </div>
         </>
       )}

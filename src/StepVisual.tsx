@@ -35,7 +35,9 @@ export default function StepVisual({ step, app }: { step: Step; app: LearningApp
             ? "Procure a tecla com o desenho de uma lupa."
             : scene === "font-size"
               ? "Procure a barra entre as duas letras A."
-              : null;
+              : scene === "dial-call"
+                ? "Procure o botão Ligar, com o desenho de um telefone."
+                : null;
   const onAnswer = guidance ? setAnswer : undefined;
   const whatsappThread = typeof visual === "string" && visual !== "google-mark";
   const location =

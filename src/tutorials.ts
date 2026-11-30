@@ -67,7 +67,7 @@ export type Step = {
   visual: Visual;
   note?: string;
 };
-export type Simulation = "whatsapp-audio";
+export type Simulation = "whatsapp-audio" | "whatsapp-message";
 type Task = {
   name: string;
   icon: LucideIcon;
@@ -114,6 +114,7 @@ export const apps: LearningApp[] = [
       {
         name: "Como enviar uma mensagem",
         icon: Send,
+        simulation: "whatsapp-message",
         steps: [
           conversation(
             "Abra o WhatsApp. Na lista de conversas, toque no nome de quem vai receber a mensagem.",

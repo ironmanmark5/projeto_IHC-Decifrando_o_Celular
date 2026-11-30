@@ -592,6 +592,7 @@ export default function App() {
 
           {screen === "simulation" && task?.simulation && (
             <WhatsAppSimulator
+              simulation={task.simulation}
               onProgressChange={setSimulationProgress}
               onStepChange={resetAudio}
               onTasks={tasks}

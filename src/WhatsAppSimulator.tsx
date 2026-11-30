@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { MouseEvent, PointerEvent, ReactNode } from "react";
+import type { FormEvent, MouseEvent, PointerEvent, ReactNode } from "react";
 import {
   ArrowLeft,
   Check,
@@ -10,18 +10,21 @@ import {
   List,
   Mic,
   RotateCcw,
+  Send,
   X,
 } from "lucide-react";
 import { Avatar, VoiceWave } from "./WhatsAppArtwork";
+import type { Simulation } from "./tutorials";
 
 type Recording = { kind: "recording"; startedAt: number } & (
   | { method: "gesture"; pointerId: number; startX: number; button: HTMLButtonElement }
   | { method: "alternative" }
 );
 type Stage =
-  | { kind: "conversations" | "locate-mic" | "ready" | "complete" }
+  | { kind: "conversations" | "locate-mic" | "ready" | "write" | "complete" }
   | Recording
-  | { kind: "sent"; duration: number };
+  | { kind: "sent-audio"; duration: number }
+  | { kind: "sent-message"; text: string };
 
 const contacts = [
   { name: "Ana", preview: "Oi! Como você está?" },
@@ -32,12 +35,26 @@ const practiceNotice = "Nenhuma mensagem será enviada de verdade.";
 const conversationInstruction = "Toque na conversa de Ana para começar.";
 const locateInstruction = "Encontre o botão do microfone ao lado do campo Mensagem.";
 const gestureInstruction = "Segure o microfone por um instante. Depois, solte para enviar.";
-const hint = "Procure o botão redondo com o desenho do microfone, à direita de Mensagem.";
+const micHint = "Procure o botão redondo com o desenho do microfone, à direita de Mensagem.";
 const alternativeHint = "Se preferir, use os botões abaixo sem precisar segurar o microfone.";
 const shortHold = "Para enviar um áudio, mantenha o botão pressionado por um instante.";
-const sentFeedback = "Você conseguiu enviar um áudio na simulação!";
-const audioNotice = "Nenhum áudio foi enviado de verdade.";
-const completeMessage = "Agora você já praticou como enviar um áudio pelo WhatsApp.";
+const writeInstruction = "Toque no campo Mensagem e escreva uma frase de teste, como “Olá!”.";
+const privacyNote = "Use apenas texto de teste, sem informações pessoais.";
+const fieldHint = "Procure o campo Mensagem na parte de baixo da conversa.";
+const sendHint = "A seta de envio fica ao lado do campo Mensagem.";
+const sendInstruction = "Quando terminar, toque na seta de envio.";
+const practiceCopy = {
+  "whatsapp-audio": {
+    sent: "Você conseguiu enviar um áudio na simulação!",
+    notice: "Nenhum áudio foi enviado de verdade.",
+    complete: "Agora você já praticou como enviar um áudio pelo WhatsApp.",
+  },
+  "whatsapp-message": {
+    sent: "Você conseguiu enviar uma mensagem na simulação!",
+    notice: "Nenhuma mensagem foi enviada de verdade.",
+    complete: "Agora você já praticou como enviar uma mensagem pelo WhatsApp.",
+  },
+};
 const minimumHoldMs = 800;
 const cancelDistance = 52;
 
@@ -53,6 +70,7 @@ function releasePointer(recording: Recording) {
 }
 
 export default function WhatsAppSimulator({
+  simulation,
   onProgressChange,
   onStepChange,
   onTasks,
@@ -60,6 +78,7 @@ export default function WhatsAppSimulator({
   renderReadingControls,
   reading,
 }: {
+  simulation: Simulation;
   onProgressChange: (inProgress: boolean) => void;
   onStepChange: () => void;
   onTasks: () => void;
@@ -71,6 +90,7 @@ export default function WhatsAppSimulator({
   const [showHint, setShowHint] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [elapsed, setElapsed] = useState(0);
+  const [draft, setDraft] = useState("");
   // Pointer events can arrive before React renders the next stage. This ref owns
   // the active grab so releasing or cancelling it can only happen once.
   const activeRecording = useRef<Recording | null>(null);
@@ -79,28 +99,34 @@ export default function WhatsAppSimulator({
   const alternative = useRef<HTMLButtonElement>(null);
   const choosing = stage.kind === "conversations";
   const complete = stage.kind === "complete";
-  const inProgress = !choosing && !complete;
+  const hasDraft = draft.trim().length > 0;
+  const inProgress = !complete && (!choosing || hasDraft);
   const recording = stage.kind === "recording" ? stage : null;
-  const sent = stage.kind === "sent" ? stage : null;
+  const sent = stage.kind === "sent-audio" || stage.kind === "sent-message" ? stage : null;
   const locating = stage.kind === "locate-mic";
   const ready = stage.kind === "ready";
+  const writing = stage.kind === "write";
   const inChat = !choosing && !complete && !sent;
+  const copy = practiceCopy[simulation];
+  const hint = writing ? (hasDraft ? sendHint : fieldHint) : micHint;
   const title = choosing
     ? "Escolha uma conversa"
     : complete
       ? "Prática concluída"
       : sent
-        ? sentFeedback
+        ? copy.sent
         : "Conversa com Ana";
   const instruction = choosing
     ? conversationInstruction
     : complete
-      ? completeMessage
+      ? copy.complete
       : sent
-        ? audioNotice
-        : locating
-          ? locateInstruction
-          : gestureInstruction;
+        ? copy.notice
+        : writing
+          ? writeInstruction
+          : locating
+            ? locateInstruction
+            : gestureInstruction;
   const recordingStatus = recording
     ? `Gravação simulada${recording.method === "alternative" ? " por botões" : ""}. Sua voz não está sendo gravada.`
     : "";
@@ -109,6 +135,7 @@ export default function WhatsAppSimulator({
     `${title}.`,
     instruction,
     sent || complete ? "" : practiceNotice,
+    writing ? `${privacyNote} ${sendInstruction}` : "",
     showHint && !recording ? hint : "",
     recordingStatus || feedback,
     locating ? "Toque no microfone para identificá-lo." : "",
@@ -172,13 +199,31 @@ export default function WhatsAppSimulator({
       return;
     }
     setFeedback("");
-    setStage({ kind: "locate-mic" });
+    setStage({ kind: simulation === "whatsapp-message" ? "write" : "locate-mic" });
   }
 
-  function resetPractice() {
+  function showConversations() {
     setFeedback("");
     setShowHint(false);
     setStage({ kind: "conversations" });
+  }
+
+  function resetPractice() {
+    setDraft("");
+    showConversations();
+  }
+
+  function sendMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!writing) return;
+    if (!hasDraft) {
+      setFeedback("Escreva uma mensagem de teste antes de enviar.");
+      return;
+    }
+    setShowHint(false);
+    setFeedback("");
+    setStage({ kind: "sent-message", text: draft.trim() });
+    setDraft("");
   }
 
   function identifyMic(event: MouseEvent<HTMLButtonElement>) {
@@ -207,7 +252,7 @@ export default function WhatsAppSimulator({
       return;
     }
     setShowHint(false);
-    setStage({ kind: "sent", duration: Math.max(1000, duration) });
+    setStage({ kind: "sent-audio", duration: Math.max(1000, duration) });
   }
 
   function holdMic(event: PointerEvent<HTMLButtonElement>) {
@@ -268,6 +313,7 @@ export default function WhatsAppSimulator({
         <p className={`simulation-instruction${reading ? " narrated-instruction" : ""}`}>
           {instruction}
         </p>
+        {writing && <p id="message-privacy">{privacyNote}</p>}
       </div>
 
       {choosing && (
@@ -303,7 +349,7 @@ export default function WhatsAppSimulator({
           </div>
           <div className="wa-chat">
             <p className="wa-bubble">{contacts[0].preview}</p>
-            {sent && (
+            {sent?.kind === "sent-audio" && (
               <div className="wa-bubble wa-voice sim-sent">
                 <Mic size={20} aria-hidden="true" />
                 <VoiceWave duration={formatDuration(sent.duration)} />
@@ -311,8 +357,44 @@ export default function WhatsAppSimulator({
                 <span>Áudio simulado enviado</span>
               </div>
             )}
+            {sent?.kind === "sent-message" && (
+              <div className="wa-bubble wa-voice sim-sent">
+                <p className="sim-message-text">{sent.text}</p>
+                <span>
+                  <CheckCheck size={20} aria-hidden="true" />
+                  Mensagem simulada enviada
+                </span>
+              </div>
+            )}
           </div>
-          {inChat && (
+          {writing && (
+            <form className="wa-compose" onSubmit={sendMessage}>
+              <label htmlFor="practice-message" className="sr-only">
+                Mensagem de teste
+              </label>
+              <input
+                id="practice-message"
+                type="text"
+                className={`wa-field sim-message-input${showHint && !hasDraft ? " target-outline" : ""}`}
+                placeholder="Mensagem"
+                aria-describedby="message-privacy"
+                autoComplete="off"
+                value={draft}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setFeedback("");
+                }}
+              />
+              <button
+                type="submit"
+                className={`wa-send${showHint && hasDraft ? " target-outline" : ""}`}
+                aria-label="Enviar mensagem simulada"
+              >
+                <Send size={22} aria-hidden="true" />
+              </button>
+            </form>
+          )}
+          {inChat && !writing && (
             <div className="wa-compose">
               {recording ? (
                 <span className="wa-field sim-timer" role="timer" aria-label="Duração simulada">
@@ -354,6 +436,7 @@ export default function WhatsAppSimulator({
       {inChat && (
         <div className="sim-actions lesson-actions">
           {locating && <p>Toque no microfone para identificá-lo.</p>}
+          {writing && <p>{sendInstruction}</p>}
           {!recording && (
             <>
               <button
@@ -395,7 +478,7 @@ export default function WhatsAppSimulator({
               <X size={22} aria-hidden="true" /> Cancelar gravação
             </button>
           ) : (
-            <button type="button" className="button button-back" onClick={resetPractice}>
+            <button type="button" className="button button-back" onClick={showConversations}>
               <ArrowLeft size={22} aria-hidden="true" /> Voltar às conversas
             </button>
           )}
