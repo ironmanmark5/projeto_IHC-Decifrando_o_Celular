@@ -35,6 +35,7 @@ type View =
       origin: "home" | "apps";
       taskIndex: number;
       stepIndex: number;
+      visited: number[];
     };
 
 type AudioState = "idle" | "loading" | "playing";
@@ -83,7 +84,7 @@ export default function App() {
   const stepIndex = "stepIndex" in view ? view.stepIndex : 0;
   const step = task?.steps[stepIndex];
   const progress = task ? `Passo ${stepIndex + 1} de ${task.steps.length}` : "";
-  const hasProgress = screen === "tutorial" && stepIndex > 0;
+  const hasProgress = screen === "tutorial" && view.visited.length > 1;
   const leave = pendingLeave && leaveCopy[pendingLeave.screen];
   const title =
     screen === "home"
@@ -196,7 +197,7 @@ export default function App() {
           ? `Onde procurar: ${step.visual.location}. ${step.target}.`
           : `Na ilustração: ${step.target}.`;
       read(
-        `Tutorial passo a passo. ${progress}. ${step.title}. ${step.text} ${reference} ${step.note ?? ""}`,
+        `Tutorial passo a passo. ${progress}. ${step.title}. ${step.text} ${reference} ${step.note ? `Dica: ${step.note}` : ""}`,
       );
       return;
     }
@@ -206,7 +207,7 @@ export default function App() {
         : screen === "apps"
           ? "Escolha Configurações, Instagram, TikTok ou Banco e Pix. Você também pode abrir a lista dos aplicativos da tela inicial."
           : screen === "tasks"
-            ? `${app?.name}. ${app?.tasks.map((t) => t.name).join(". ")}. ${app?.tasks.some((t) => t.more) ? "Abra Mais tarefas para encontrar as últimas opções." : ""}`
+            ? `${app?.name}. ${app?.tasks.map((t) => t.name).join(". ")}.`
             : screen === "finish"
               ? `${task?.name}. ${practice} Você pode repetir o tutorial, voltar às tarefas ou ao início.`
               : screen === "help"
@@ -237,24 +238,36 @@ export default function App() {
     setPendingLeave(destination);
   }
 
-  const taskList = (more: boolean) =>
+  function goToStep(index: number) {
+    if (screen !== "tutorial" || index === stepIndex) return;
+    setView({
+      ...view,
+      stepIndex: index,
+      visited: view.visited.includes(index) ? view.visited : [...view.visited, index],
+    });
+  }
+
+  const taskList = () =>
     app &&
     screen === "tasks" && (
       <ul className="option-list">
-        {app.tasks.map(
-          (item, index) =>
-            Boolean(item.more) === more && (
-              <li key={item.name}>
-                <Option
-                  label={item.name}
-                  icon={item.icon}
-                  onClick={() =>
-                    setView({ ...view, screen: "tutorial", taskIndex: index, stepIndex: 0 })
-                  }
-                />
-              </li>
-            ),
-        )}
+        {app.tasks.map((item, index) => (
+          <li key={item.name}>
+            <Option
+              label={item.name}
+              icon={item.icon}
+              onClick={() =>
+                setView({
+                  ...view,
+                  screen: "tutorial",
+                  taskIndex: index,
+                  stepIndex: 0,
+                  visited: [0],
+                })
+              }
+            />
+          </li>
+        ))}
       </ul>
     );
   const appList = (items: LearningApp[], origin: "home" | "apps") =>
@@ -268,6 +281,50 @@ export default function App() {
         />
       </li>
     ));
+
+  const readingControls = (
+    <div className="reading-controls">
+      <div className="access-tools" role="group" aria-label="Opções de leitura">
+        <button
+          type="button"
+          className={`button button-audio${audio !== "idle" ? " is-speaking" : ""}`}
+          onClick={audio === "idle" ? readScreen : stopAudio}
+        >
+          {audio === "idle" ? (
+            <Volume2 size={22} aria-hidden="true" />
+          ) : (
+            <Square size={18} aria-hidden="true" />
+          )}
+          {audioLabel}
+        </button>
+        <button
+          type="button"
+          className="button button-text"
+          aria-pressed={largeText}
+          onClick={() => setLargeText((value) => !value)}
+        >
+          {largeText ? (
+            <Check size={21} aria-hidden="true" />
+          ) : (
+            <Type size={21} aria-hidden="true" />
+          )}
+          {largeText ? "Texto aumentado — ativo" : "Aumentar texto"}
+        </button>
+      </div>
+      {largeText && (
+        <p className="text-size-hint">Toque novamente para voltar ao tamanho padrão.</p>
+      )}
+      <div role="status" aria-live="polite" aria-atomic="true">
+        {(notice || audio !== "idle") && (
+          <p className={`feedback${notice ? " feedback-error" : ""}`}>
+            {!notice && <AudioLines size={21} aria-hidden="true" />}
+            {notice ||
+              (audio === "loading" ? "Preparando a leitura..." : "Lendo a instrução em voz alta")}
+          </p>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div
@@ -341,17 +398,33 @@ export default function App() {
             )}
             {screen === "tutorial" && task && (
               <div id="instruction-context">
-                <p className="tutorial-label">Tutorial passo a passo</p>
-                <p className="section-label">
-                  {app?.name} <span aria-hidden="true">/</span> {task.name}
-                </p>
+                <div id="instruction-description">
+                  <p className="tutorial-label">Tutorial passo a passo</p>
+                  <p className="section-label">
+                    {app?.name} <span aria-hidden="true">/</span> {task.name}
+                  </p>
+                  <p className="progress-summary">{progress}</p>
+                </div>
                 <div className="progress">
-                  <p>{progress}</p>
-                  <div className="progress-track" aria-hidden="true">
-                    {task.steps.map((item, i) => (
-                      <span key={item.title} data-reached={i <= stepIndex} />
-                    ))}
-                  </div>
+                  <nav className="progress-track" aria-label="Escolher um passo do tutorial">
+                    {task.steps.map((item, i) => {
+                      const current = i === stepIndex;
+                      const visited = view.visited.includes(i);
+                      return (
+                        <button
+                          type="button"
+                          key={item.title}
+                          aria-current={current ? "step" : undefined}
+                          aria-label={`Passo ${i + 1}: ${item.title}${!current ? (visited ? " (visitado)" : " (a visitar)") : ""}`}
+                          data-visited={visited}
+                          onClick={() => goToStep(i)}
+                        >
+                          {i + 1}
+                        </button>
+                      );
+                    })}
+                  </nav>
+                  <p className="progress-key">Atual: preenchido. A visitar: borda tracejada.</p>
                 </div>
               </div>
             )}
@@ -363,7 +436,7 @@ export default function App() {
             <h1
               ref={heading}
               tabIndex={-1}
-              aria-describedby={screen === "tutorial" ? "instruction-context" : undefined}
+              aria-describedby={screen === "tutorial" ? "instruction-description" : undefined}
             >
               {title}
             </h1>
@@ -372,47 +445,7 @@ export default function App() {
             {screen === "tasks" && <p>Escolha uma tarefa para ver o passo a passo.</p>}
           </div>
 
-          <div className="access-tools" role="group" aria-label="Opções de leitura">
-            <button
-              type="button"
-              className={`button button-audio${audio !== "idle" ? " is-speaking" : ""}`}
-              onClick={audio === "idle" ? readScreen : stopAudio}
-            >
-              {audio === "idle" ? (
-                <Volume2 size={22} aria-hidden="true" />
-              ) : (
-                <Square size={18} aria-hidden="true" />
-              )}
-              {audioLabel}
-            </button>
-            <button
-              type="button"
-              className="button button-text"
-              aria-pressed={largeText}
-              onClick={() => setLargeText((value) => !value)}
-            >
-              {largeText ? (
-                <Check size={21} aria-hidden="true" />
-              ) : (
-                <Type size={21} aria-hidden="true" />
-              )}
-              {largeText ? "Texto aumentado — ativo" : "Aumentar texto"}
-            </button>
-          </div>
-          {largeText && (
-            <p className="text-size-hint">Toque novamente para voltar ao tamanho padrão.</p>
-          )}
-          <div role="status" aria-live="polite" aria-atomic="true">
-            {(notice || audio !== "idle") && (
-              <p className={`feedback${notice ? " feedback-error" : ""}`}>
-                {!notice && <AudioLines size={21} aria-hidden="true" />}
-                {notice ||
-                  (audio === "loading"
-                    ? "Preparando a leitura..."
-                    : "Lendo a instrução em voz alta")}
-              </p>
-            )}
-          </div>
+          {screen !== "tutorial" && readingControls}
 
           {screen === "home" && (
             <ul className="option-list">
@@ -463,14 +496,7 @@ export default function App() {
             </>
           )}
 
-          {screen === "tasks" && (
-            <>
-              {taskList(false)}
-              {app?.tasks.some((item) => item.more) && (
-                <Disclosure label="Mais tarefas">{taskList(true)}</Disclosure>
-              )}
-            </>
-          )}
+          {screen === "tasks" && taskList()}
 
           {screen === "tutorial" && task && step && (
             <>
@@ -478,10 +504,15 @@ export default function App() {
                 <p className={audio === "playing" ? "narrated-instruction" : undefined}>
                   {step.text}
                 </p>
-                <StepVisual step={step} app={view.app} />
-                {step.note && <p className="context-note">{step.note}</p>}
+                <StepVisual key={stepIndex} step={step} app={view.app} />
+                {step.note && (
+                  <p className="context-note">
+                    <strong>Dica:</strong> {step.note}
+                  </p>
+                )}
               </section>
-              <Disclosure label="Se a tela estiver diferente">
+              {readingControls}
+              <Disclosure key={stepIndex} label="Se a tela estiver diferente">
                 <p>
                   A posição dos botões pode mudar conforme o celular ou a versão do aplicativo.
                   Procure pelo nome ou pelo símbolo mostrado neste passo. Se tiver dúvida, volte ao
@@ -501,7 +532,9 @@ export default function App() {
                 <button
                   type="button"
                   className="button button-primary"
-                  onClick={() => setView({ ...view, screen: "tutorial", stepIndex: 0 })}
+                  onClick={() =>
+                    setView({ ...view, screen: "tutorial", stepIndex: 0, visited: [0] })
+                  }
                 >
                   <RotateCcw size={22} aria-hidden="true" />
                   Repetir tutorial
@@ -541,7 +574,7 @@ export default function App() {
             <button
               type="button"
               className="button button-secondary"
-              onClick={() => setView({ ...view, stepIndex: stepIndex - 1 })}
+              onClick={() => goToStep(stepIndex - 1)}
             >
               <ArrowLeft size={22} aria-hidden="true" />
               <span>Passo anterior</span>
@@ -550,13 +583,10 @@ export default function App() {
           <button
             type="button"
             className="button button-primary"
-            onClick={() =>
-              setView(
-                stepIndex + 1 < task.steps.length
-                  ? { ...view, stepIndex: stepIndex + 1 }
-                  : { ...view, screen: "finish" },
-              )
-            }
+            onClick={() => {
+              if (stepIndex + 1 < task.steps.length) goToStep(stepIndex + 1);
+              else setView({ ...view, screen: "finish" });
+            }}
           >
             <span>{stepIndex + 1 < task.steps.length ? "Próximo passo" : "Concluir tutorial"}</span>
             {stepIndex + 1 < task.steps.length ? (

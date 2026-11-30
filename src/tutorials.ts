@@ -32,16 +32,42 @@ type Visual =
   | "voice-call"
   | "video-call"
   | "google-mark"
-  | { location: string };
+  | {
+      location: string;
+      scene:
+        | "app-grid"
+        | "attachments"
+        | "photo-preview"
+        | "end-call"
+        | "new-chat"
+        | "new-contact"
+        | "save-contact"
+        | "dial-pad"
+        | "dial-call"
+        | "search-field"
+        | "search-key"
+        | "settings-search"
+        | "font-size"
+        | "social-search"
+        | "social-field"
+        | "profile-results"
+        | "video-results"
+        | "store"
+        | "bank-access"
+        | "bank-exit"
+        | "pix"
+        | "pix-review"
+        | "pix-cancel";
+    };
 export type Step = {
   title: string;
   text: string;
   target: string;
   icon: LucideIcon;
-  visual?: Visual;
+  visual: Visual;
   note?: string;
 };
-type Task = { name: string; icon: LucideIcon; steps: Step[]; practice?: string; more?: boolean };
+type Task = { name: string; icon: LucideIcon; steps: Step[]; practice?: string };
 export type LearningApp = {
   id: string;
   name: string;
@@ -57,7 +83,7 @@ const step = (
   text: string,
   target: string,
   icon: LucideIcon,
-  visual?: Visual,
+  visual: Visual,
   note?: string,
 ): Step => ({ title, text, target, icon, visual, note });
 const conversation = (text: string) =>
@@ -94,10 +120,11 @@ export const apps: LearningApp[] = [
           ),
           step(
             "Envie a mensagem",
-            "Confira o nome da pessoa e o texto. Depois, toque na seta de envio à direita do campo da mensagem.",
+            "Toque na seta de envio à direita do campo Mensagem.",
             "Seta de envio",
             Send,
             "send-message",
+            "Antes de enviar, confira o nome da pessoa e o texto.",
           ),
         ],
       },
@@ -112,15 +139,15 @@ export const apps: LearningApp[] = [
           ),
           step(
             "Encontre o microfone",
-            "Deixe o campo “Mensagem” vazio. O microfone do WhatsApp fica à direita desse campo, na parte de baixo da conversa.",
+            "Procure o microfone à direita do campo Mensagem.",
             "Microfone ao lado de Mensagem",
             Mic,
             "mic",
-            "Se aparecer um microfone no teclado, não é esse: procure o botão ao lado do campo da conversa.",
+            "Deixe Mensagem vazio. O microfone do teclado não é o da conversa.",
           ),
           step(
             "Segure e fale",
-            "Toque no microfone e mantenha o dedo na tela, sem soltar. Fale sua mensagem enquanto segura o botão.",
+            "Segure o botão do microfone enquanto fala.",
             "Durante a gravação: contador de tempo",
             Mic,
             "recording-audio",
@@ -128,11 +155,11 @@ export const apps: LearningApp[] = [
           ),
           step(
             "Solte para enviar",
-            "Quando terminar de falar, levante o dedo para enviar. O áudio aparece na conversa.",
+            "Ao terminar de falar, solte o botão para enviar o áudio.",
             "Depois de soltar: áudio na conversa",
             Mic,
             "sent-audio",
-            "Se não quiser enviar, deslize o dedo para a esquerda, sem levantar o dedo, até a gravação ser cancelada.",
+            "O áudio enviado aparece na conversa. Para cancelar antes de enviar, deslize para a esquerda sem soltar.",
           ),
         ],
       },
@@ -152,17 +179,19 @@ export const apps: LearningApp[] = [
           ),
           step(
             "Escolha uma foto",
-            "Escolha “Galeria” e toque na foto que você quer enviar. Confira a imagem antes do envio.",
+            "Abra a Galeria e escolha a foto que você quer enviar.",
             "Opção Galeria",
             Images,
-            { location: "Menu de anexos da conversa" },
+            { location: "Menu de anexos da conversa", scene: "attachments" },
+            "Confira a imagem na prévia antes do envio.",
           ),
           step(
             "Envie a foto",
-            "Confira a foto e o destinatário. Na prévia da foto, toque na seta de envio.",
+            "Na prévia da foto, toque na seta de envio.",
             "Seta de envio",
             Send,
-            { location: "Prévia da foto na conversa" },
+            { location: "Prévia da foto na conversa", scene: "photo-preview" },
+            "Antes de enviar, confira a foto e o destinatário.",
           ),
         ],
       },
@@ -175,69 +204,71 @@ export const apps: LearningApp[] = [
           ),
           step(
             "Toque no telefone",
-            "Na parte de cima da conversa, toque no desenho de um telefone. Se o WhatsApp pedir, confirme a chamada.",
+            "Toque no desenho de um telefone no topo da conversa.",
             "Telefone no topo da conversa",
             Phone,
             "voice-call",
+            "Se o WhatsApp pedir, confirme a chamada.",
           ),
           step(
             "Encerre a chamada",
             "Ao terminar de conversar, toque no telefone vermelho para desligar.",
             "Telefone vermelho",
             Phone,
-            { location: "Tela da chamada em andamento" },
+            { location: "Tela da chamada em andamento", scene: "end-call" },
           ),
         ],
       },
       {
         name: "Como adicionar um contato",
         icon: ContactRound,
-        more: true,
         steps: [
           step(
             "Inicie uma conversa",
             "Na lista de conversas do WhatsApp, toque no botão de nova conversa, na parte de baixo da tela.",
             "Botão de nova conversa",
             ContactRound,
-            { location: "Parte de baixo da lista de conversas" },
+            { location: "Parte de baixo da lista de conversas", scene: "new-chat" },
           ),
           step(
             "Escolha Novo contato",
-            "Na lista que abrir, toque em “Novo contato”. Se solicitado, permita que o WhatsApp acesse seus contatos.",
+            "Na lista que abrir, toque em “Novo contato”.",
             "Opção Novo contato",
             ContactRound,
-            { location: "Lista para escolher um contato" },
+            { location: "Lista para escolher um contato", scene: "new-contact" },
+            "Se o aplicativo pedir, permita que o WhatsApp acesse seus contatos.",
           ),
           step(
             "Salve o contato",
-            "No WhatsApp, preencha o nome e o telefone com DDD. Confira os dados e toque em “Salvar”.",
+            "Preencha o nome e o telefone com DDD. Depois, toque em “Salvar”.",
             "Opção Salvar",
             ContactRound,
-            { location: "Tela de cadastro do contato" },
+            { location: "Tela de cadastro do contato", scene: "save-contact" },
+            "Confira os dados antes de salvar.",
           ),
         ],
       },
       {
         name: "Como fazer uma videochamada",
         icon: Video,
-        more: true,
         steps: [
           conversation(
             "Com o celular conectado à internet, abra o WhatsApp e toque no nome da pessoa.",
           ),
           step(
             "Toque na câmera de vídeo",
-            "Na parte de cima da conversa, toque no desenho de uma câmera de vídeo. Se solicitado, permita o uso da câmera e do microfone.",
+            "Toque no desenho de uma câmera de vídeo no topo da conversa.",
             "Câmera de vídeo no topo da conversa",
             Video,
             "video-call",
+            "Se solicitado, permita o uso da câmera e do microfone.",
           ),
           step(
             "Encerre a chamada",
             "Quando terminar de falar, toque no telefone vermelho para desligar.",
             "Telefone vermelho",
             Phone,
-            { location: "Tela da videochamada em andamento" },
+            { location: "Tela da videochamada em andamento", scene: "end-call" },
           ),
         ],
       },
@@ -260,21 +291,23 @@ export const apps: LearningApp[] = [
             "Na tela inicial do Android, encontre o aplicativo com o desenho de um telefone e toque nele.",
             "Ícone do Telefone",
             Phone,
-            { location: "Tela inicial ou lista de apps do Android" },
+            { location: "Tela inicial ou lista de apps do Android", scene: "app-grid" },
           ),
           step(
             "Digite o número",
-            "Abra o teclado numérico. Digite o número com DDD e confira antes de ligar.",
+            "No teclado numérico, digite o número com DDD.",
             "Teclado numérico",
             Keyboard,
-            { location: "Tela de discagem do Telefone" },
+            { location: "Tela de discagem do Telefone", scene: "dial-pad" },
+            "Abra o teclado numérico se ainda não estiver visível. Confira o número antes de ligar.",
           ),
           step(
             "Toque no telefone",
-            "Toque no botão de ligar, com o símbolo de um telefone. Para desligar quando terminar, toque no telefone vermelho.",
+            "Toque no botão de ligar, com o símbolo de um telefone.",
             "Botão de ligar",
             Phone,
-            { location: "Tela de discagem, depois de digitar o número" },
+            { location: "Tela de discagem, depois de digitar o número", scene: "dial-call" },
+            "Para desligar quando terminar, toque no telefone vermelho.",
           ),
         ],
       },
@@ -294,25 +327,26 @@ export const apps: LearningApp[] = [
         steps: [
           step(
             "Abra o Google",
-            "Conecte o celular à internet. Encontre o aplicativo Google, com a letra G colorida, e toque nele.",
+            "Toque no aplicativo Google, com a letra G colorida.",
             "Aplicativo Google",
             Search,
             "google-mark",
+            "Para pesquisar, o celular precisa estar conectado à internet.",
           ),
           step(
             "Escreva o que quer saber",
             "Toque no campo de busca e digite o que você procura. Por exemplo: “previsão do tempo”.",
             "Campo de busca",
             Search,
-            { location: "Tela inicial do aplicativo Google" },
+            { location: "Tela inicial do aplicativo Google", scene: "search-field" },
           ),
           step(
-            "Escolha um resultado",
-            "Toque na lupa do teclado para pesquisar. Nos resultados, procure o nome de um site conhecido antes de abrir uma página.",
+            "Pesquise com a lupa",
+            "Toque na lupa do teclado para ver os resultados.",
             "Lupa do teclado",
             Search,
-            { location: "Teclado que aparece ao escrever a pesquisa" },
-            "Evite anúncios desconhecidos e não informe senhas em páginas que você não reconhece.",
+            { location: "Teclado que aparece ao escrever a pesquisa", scene: "search-key" },
+            "Prefira resultados de sites conhecidos. Evite anúncios desconhecidos e não informe senhas nessas páginas.",
           ),
         ],
       },
@@ -335,21 +369,23 @@ export const apps: LearningApp[] = [
             "No Android, toque no aplicativo “Configurações”, representado por uma engrenagem.",
             "Engrenagem de Configurações",
             Settings,
-            { location: "Tela inicial ou lista de apps do Android" },
+            { location: "Tela inicial ou lista de apps do Android", scene: "app-grid" },
           ),
           step(
             "Busque o tamanho da fonte",
-            "Toque na lupa das Configurações e procure por “tamanho da fonte”. O nome do ajuste pode variar de um celular para outro.",
+            "Na lupa das Configurações, pesquise “tamanho da fonte”.",
             "Lupa das Configurações",
             Search,
-            { location: "Tela principal de Configurações" },
+            { location: "Tela principal de Configurações", scene: "settings-search" },
+            "O nome do ajuste pode variar de um celular para outro.",
           ),
           step(
             "Escolha um tamanho",
-            "Abra o ajuste. Encoste o dedo no controle e deslize em direção à letra maior. Use a prévia para escolher um tamanho confortável.",
+            "No ajuste de tamanho da fonte, deslize o controle em direção à letra maior.",
             "Controle de tamanho da fonte",
             Type,
-            { location: "Tela de ajuste e prévia das letras" },
+            { location: "Tela de ajuste e prévia das letras", scene: "font-size" },
+            "Use a prévia para escolher um tamanho confortável.",
           ),
         ],
       },
@@ -372,21 +408,21 @@ export const apps: LearningApp[] = [
             "Abra o Instagram. Na barra de navegação, procure a lupa para pesquisar.",
             "Lupa de pesquisa",
             Search,
-            { location: "Barra de navegação do Instagram" },
+            { location: "Barra de navegação do Instagram", scene: "social-search" },
           ),
           step(
             "Digite o nome",
             "Toque no campo de busca e digite o nome da pessoa ou organização que você procura.",
             "Campo de busca",
             Keyboard,
-            { location: "Tela de pesquisa do Instagram" },
+            { location: "Tela de pesquisa do Instagram", scene: "social-field" },
           ),
           step(
             "Confira o perfil",
             "Nos resultados, compare o nome e a foto antes de abrir um perfil. Se houver perfis parecidos, confirme com a pessoa qual é o certo.",
             "Nome e foto do perfil",
             ContactRound,
-            { location: "Lista de resultados da pesquisa" },
+            { location: "Lista de resultados da pesquisa", scene: "profile-results" },
           ),
         ],
       },
@@ -409,21 +445,21 @@ export const apps: LearningApp[] = [
             "Abra o TikTok e encontre a lupa de pesquisa na parte de cima da tela inicial.",
             "Lupa de pesquisa",
             Search,
-            { location: "Parte de cima da tela inicial do TikTok" },
+            { location: "Parte de cima da tela inicial do TikTok", scene: "social-search" },
           ),
           step(
             "Digite um assunto",
             "No campo de busca, escreva o que quer ver. Por exemplo: “cuidados com plantas”.",
             "Campo de busca",
             Keyboard,
-            { location: "Tela de pesquisa do TikTok" },
+            { location: "Tela de pesquisa do TikTok", scene: "social-field" },
           ),
           step(
             "Escolha um vídeo",
             "Depois de pesquisar, toque na imagem de um vídeo dos resultados para assistir.",
             "Imagem do vídeo nos resultados",
             Video,
-            { location: "Lista de vídeos encontrados" },
+            { location: "Lista de vídeos encontrados", scene: "video-results" },
           ),
         ],
       },
@@ -448,21 +484,21 @@ export const apps: LearningApp[] = [
             "Use apenas o app oficial indicado pelo banco na Play Store. Não instale por links recebidos em mensagens.",
             "Aplicativo oficial do banco",
             Banknote,
-            { location: "Página do aplicativo na Play Store" },
+            { location: "Página do aplicativo na Play Store", scene: "store" },
           ),
           step(
             "Proteja suas senhas",
             "Siga as instruções apenas no app oficial. Nunca passe senhas ou códigos a outras pessoas. Este tutorial não solicita esses dados.",
             "Senha e códigos são pessoais",
             LockKeyhole,
-            { location: "Tela de acesso do aplicativo oficial" },
+            { location: "Tela de acesso do aplicativo oficial", scene: "bank-access" },
           ),
           step(
             "Saia do app do banco",
             "Ao terminar, procure a opção “Sair” ou “Encerrar sessão”. Se não encontrar, consulte o atendimento oficial do banco.",
             "Opção de sair do banco",
             X,
-            { location: "Menu do aplicativo oficial do banco" },
+            { location: "Menu do aplicativo oficial do banco", scene: "bank-exit" },
           ),
         ],
       },
@@ -477,14 +513,14 @@ export const apps: LearningApp[] = [
             "No app oficial do banco, procure a área Pix. O nome e a posição das opções podem variar entre bancos.",
             "Área Pix do banco",
             Banknote,
-            { location: "Menu do aplicativo oficial do banco" },
+            { location: "Menu do aplicativo oficial do banco", scene: "pix" },
           ),
           step(
             "Confira os dados",
             "Antes de confirmar, leia o nome do destinatário e o valor. Se não reconhecer o destinatário, interrompa o pagamento.",
             "Nome do destinatário e valor",
             ContactRound,
-            { location: "Tela de revisão do Pix, antes de confirmar" },
+            { location: "Tela de revisão do Pix, antes de confirmar", scene: "pix-review" },
             "Este tutorial não faz pagamentos nem pede chaves Pix ou outros dados.",
           ),
           step(
@@ -492,7 +528,7 @@ export const apps: LearningApp[] = [
             "Se o nome ou o valor estiver errado, volte e corrija ou cancele. Se alguém estiver apressando você, confirme o pedido por um contato conhecido antes de pagar.",
             "Revisão antes da confirmação",
             CircleHelp,
-            { location: "Tela de revisão do Pix, antes de confirmar" },
+            { location: "Tela de revisão do Pix, antes de confirmar", scene: "pix-cancel" },
           ),
         ],
       },
