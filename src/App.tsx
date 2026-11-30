@@ -21,22 +21,18 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import StepVisual from "./StepVisual";
+import WhatsAppSimulator from "./WhatsAppSimulator";
 import { apps } from "./tutorials";
 import type { LearningApp } from "./tutorials";
 
 type AppSelection = { app: LearningApp; origin: "home" | "apps" };
+type TaskSelection = AppSelection & { taskIndex: number };
 type LeaveDestination = { screen: "home" | "closed" } | ({ screen: "tasks" } & AppSelection);
 type View =
   | LeaveDestination
   | { screen: "help" | "apps" }
-  | {
-      screen: "tutorial" | "finish";
-      app: LearningApp;
-      origin: "home" | "apps";
-      taskIndex: number;
-      stepIndex: number;
-      visited: number[];
-    };
+  | ({ screen: "tutorial" | "finish"; stepIndex: number; visited: number[] } & TaskSelection)
+  | ({ screen: "mode" | "simulation-intro" | "simulation" } & TaskSelection);
 
 type AudioState = "idle" | "loading" | "playing";
 const textSizeKey = "decifrando-celular:large-text";
@@ -51,6 +47,29 @@ const guideSteps = [
 ];
 const guideNote =
   "Os tutoriais mostram como fazer. Na simulação, você pode praticar sem alterar nada no seu celular.";
+const lessonMode = {
+  label: "Aprender passo a passo",
+  subtitle: "Veja as instruções e as imagens de cada etapa.",
+};
+const practiceMode = {
+  label: "Praticar em uma simulação",
+  subtitle: "Experimente realizar a atividade em um ambiente seguro.",
+};
+const simulationIntro =
+  "Você vai praticar em uma simulação do WhatsApp. Nenhuma mensagem será enviada de verdade. Você pode experimentar sem medo de errar.";
+const practiceBadge = "Prática interativa disponível";
+const screenTitles: Record<View["screen"], string> = {
+  home: "O que você quer aprender?",
+  tasks: "O que você quer aprender?",
+  apps: "Outros aplicativos",
+  help: "Como usar este guia",
+  mode: "Como você quer aprender?",
+  "simulation-intro": "Antes de praticar",
+  simulation: "Ambiente de prática",
+  tutorial: "Tutorial passo a passo",
+  finish: "Fim do tutorial",
+  closed: "Sessão encerrada",
+};
 const leaveCopy = {
   home: { title: "Quer voltar ao início?", action: "Voltar ao início" },
   tasks: { title: "Quer voltar às tarefas?", action: "Voltar às tarefas" },
@@ -73,6 +92,7 @@ export default function App() {
   const [heard, setHeard] = useState(false);
   const [notice, setNotice] = useState("");
   const [pendingLeave, setPendingLeave] = useState<LeaveDestination | null>(null);
+  const [simulationProgress, setSimulationProgress] = useState(false);
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const exitDialog = useRef<HTMLDialogElement>(null);
   const safeExitChoice = useRef<HTMLButtonElement>(null);
@@ -84,29 +104,18 @@ export default function App() {
   const stepIndex = "stepIndex" in view ? view.stepIndex : 0;
   const step = task?.steps[stepIndex];
   const progress = task ? `Passo ${stepIndex + 1} de ${task.steps.length}` : "";
-  const hasProgress = screen === "tutorial" && view.visited.length > 1;
+  const hasProgress =
+    (screen === "tutorial" && view.visited.length > 1) ||
+    (screen === "simulation" && simulationProgress);
   const leave = pendingLeave && leaveCopy[pendingLeave.screen];
-  const title =
-    screen === "home"
-      ? "O que você quer aprender?"
-      : screen === "apps"
-        ? "Outros aplicativos"
-        : screen === "tasks"
-          ? "O que você quer aprender?"
-          : screen === "tutorial"
-            ? (step?.title ?? "")
-            : screen === "finish"
-              ? "Fim do tutorial"
-              : screen === "help"
-                ? "Como usar este guia"
-                : "Sessão encerrada";
+  const title = (screen === "tutorial" && step?.title) || screenTitles[screen];
   const practice =
     task?.practice ??
     `Quando quiser praticar, abra ${app?.id === "configuracoes" ? "as Configurações do Android" : `o aplicativo ${app?.id === "google" ? "Google" : app?.name}`} no celular e siga os passos com calma.`;
   const audioLabel =
     audio !== "idle"
       ? "Parar áudio"
-      : screen === "tutorial"
+      : screen === "tutorial" || screen === "simulation"
         ? heard
           ? "Ouvir novamente"
           : "Ouvir instrução"
@@ -118,16 +127,20 @@ export default function App() {
     setAudio("idle");
   }, []);
 
-  useEffect(() => {
-    if (previousView.current === view) return;
-    previousView.current = view;
+  const resetAudio = useCallback(() => {
     stopAudio();
     setHeard(false);
     setNotice("");
+  }, [stopAudio]);
+
+  useEffect(() => {
+    if (previousView.current === view) return;
+    previousView.current = view;
+    resetAudio();
     window.scrollTo(0, 0);
     pageBody.current?.scrollTo(0, 0);
     heading.current?.focus();
-  }, [view, stopAudio]);
+  }, [view, resetAudio]);
 
   useEffect(() => {
     if (!pendingLeave) return;
@@ -201,19 +214,42 @@ export default function App() {
       );
       return;
     }
-    const content =
-      screen === "home"
-        ? `${homeDescription} Escolha WhatsApp, Telefone, Internet ou Outros aplicativos. Para saber como começar, abra Como usar este guia.`
-        : screen === "apps"
-          ? "Escolha Configurações, Instagram, TikTok ou Banco e Pix. Você também pode abrir a lista dos aplicativos da tela inicial."
-          : screen === "tasks"
-            ? `${app?.name}. ${app?.tasks.map((t) => t.name).join(". ")}.`
-            : screen === "finish"
-              ? `${task?.name}. ${practice} Você pode repetir o tutorial, voltar às tarefas ou ao início.`
-              : screen === "help"
-                ? `${guideSteps.map(({ text }) => text).join(" ")} ${guideNote}`
-                : "Toque em Abrir novamente para voltar à tela inicial.";
-    read(`${title} ${content}`);
+    switch (screen) {
+      case "home":
+        read(
+          `${title} ${homeDescription} Escolha WhatsApp, Telefone, Internet ou Outros aplicativos. Para saber como começar, abra Como usar este guia.`,
+        );
+        break;
+      case "apps":
+        read(
+          `${title}. Escolha Configurações, Instagram, TikTok ou Banco e Pix. Você também pode abrir a lista dos aplicativos da tela inicial.`,
+        );
+        break;
+      case "tasks":
+        read(
+          `${title} ${view.app.name}. ${view.app.tasks.map((item) => (item.simulation ? `${item.name}. ${practiceBadge}` : item.name)).join(". ")}.`,
+        );
+        break;
+      case "finish":
+        read(
+          `${title}. ${task?.name}. ${practice} Você pode repetir o tutorial, ${task?.simulation ? "praticar em uma simulação, " : ""}voltar às tarefas ou ao início.`,
+        );
+        break;
+      case "help":
+        read(`${title}. ${guideSteps.map(({ text }) => text).join(" ")} ${guideNote}`);
+        break;
+      case "mode":
+        read(
+          `${title} ${task?.name}. ${lessonMode.label}. ${lessonMode.subtitle} ${practiceMode.label}. ${practiceMode.subtitle}`,
+        );
+        break;
+      case "simulation-intro":
+        read(`${title}. ${simulationIntro} Toque em Começar a praticar.`);
+        break;
+      case "closed":
+        read(`${title}. Toque em Abrir novamente para voltar à tela inicial.`);
+        break;
+    }
   }
 
   function tasks() {
@@ -247,6 +283,14 @@ export default function App() {
     });
   }
 
+  function startTutorial({ app, origin, taskIndex }: TaskSelection) {
+    setView({ screen: "tutorial", app, origin, taskIndex, stepIndex: 0, visited: [0] });
+  }
+
+  function showSimulationIntro({ app, origin, taskIndex }: TaskSelection) {
+    setView({ screen: "simulation-intro", app, origin, taskIndex });
+  }
+
   const taskList = () =>
     app &&
     screen === "tasks" && (
@@ -256,15 +300,12 @@ export default function App() {
             <Option
               label={item.name}
               icon={item.icon}
-              onClick={() =>
-                setView({
-                  ...view,
-                  screen: "tutorial",
-                  taskIndex: index,
-                  stepIndex: 0,
-                  visited: [0],
-                })
-              }
+              subtitle={item.simulation ? practiceBadge : undefined}
+              onClick={() => {
+                const selection = { app, origin: view.origin, taskIndex: index };
+                if (item.simulation) setView({ ...selection, screen: "mode" });
+                else startTutorial(selection);
+              }}
             />
           </li>
         ))}
@@ -282,13 +323,13 @@ export default function App() {
       </li>
     ));
 
-  const readingControls = (
+  const readingControls = (narration?: string) => (
     <div className="reading-controls">
       <div className="access-tools" role="group" aria-label="Opções de leitura">
         <button
           type="button"
           className={`button button-audio${audio !== "idle" ? " is-speaking" : ""}`}
-          onClick={audio === "idle" ? readScreen : stopAudio}
+          onClick={audio !== "idle" ? stopAudio : narration ? () => read(narration) : readScreen}
         >
           {audio === "idle" ? (
             <Volume2 size={22} aria-hidden="true" />
@@ -360,7 +401,10 @@ export default function App() {
                 <House size={21} aria-hidden="true" />
                 Início
               </button>
-              {screen === "tutorial" && (
+              {(screen === "tutorial" ||
+                screen === "mode" ||
+                screen === "simulation-intro" ||
+                screen === "simulation") && (
                 <button type="button" className="button button-back" onClick={tasks}>
                   <List size={22} aria-hidden="true" />
                   Voltar às tarefas
@@ -389,63 +433,72 @@ export default function App() {
             </nav>
           )}
 
-          <div className="intro">
-            {screen === "tasks" && app && (
-              <p className="section-label">
-                <AppMark app={app} compact />
-                {app.name}
-              </p>
-            )}
-            {screen === "tutorial" && task && (
-              <div id="instruction-context">
-                <div id="instruction-description">
-                  <p className="tutorial-label">Tutorial passo a passo</p>
-                  <p className="section-label">
-                    {app?.name} <span aria-hidden="true">/</span> {task.name}
-                  </p>
-                  <p className="progress-summary">{progress}</p>
+          {screen !== "simulation" && (
+            <div className="intro">
+              {screen === "tasks" && app && (
+                <p className="section-label">
+                  <AppMark app={app} compact />
+                  {app.name}
+                </p>
+              )}
+              {screen === "tutorial" && task && (
+                <div id="instruction-context">
+                  <div id="instruction-description">
+                    <p className="tutorial-label">Tutorial passo a passo</p>
+                    <p className="section-label">
+                      {app?.name} <span aria-hidden="true">/</span> {task.name}
+                    </p>
+                    <p className="progress-summary">{progress}</p>
+                  </div>
+                  <div className="progress">
+                    <nav className="progress-track" aria-label="Escolher um passo do tutorial">
+                      {task.steps.map((item, i) => {
+                        const current = i === stepIndex;
+                        const visited = view.visited.includes(i);
+                        return (
+                          <button
+                            type="button"
+                            key={item.title}
+                            aria-current={current ? "step" : undefined}
+                            aria-label={`Passo ${i + 1}: ${item.title}${!current ? (visited ? " (visitado)" : " (a visitar)") : ""}`}
+                            data-visited={visited}
+                            onClick={() => goToStep(i)}
+                          >
+                            {i + 1}
+                          </button>
+                        );
+                      })}
+                    </nav>
+                    <p className="progress-key">Atual: preenchido. A visitar: borda tracejada.</p>
+                  </div>
                 </div>
-                <div className="progress">
-                  <nav className="progress-track" aria-label="Escolher um passo do tutorial">
-                    {task.steps.map((item, i) => {
-                      const current = i === stepIndex;
-                      const visited = view.visited.includes(i);
-                      return (
-                        <button
-                          type="button"
-                          key={item.title}
-                          aria-current={current ? "step" : undefined}
-                          aria-label={`Passo ${i + 1}: ${item.title}${!current ? (visited ? " (visitado)" : " (a visitar)") : ""}`}
-                          data-visited={visited}
-                          onClick={() => goToStep(i)}
-                        >
-                          {i + 1}
-                        </button>
-                      );
-                    })}
-                  </nav>
-                  <p className="progress-key">Atual: preenchido. A visitar: borda tracejada.</p>
-                </div>
-              </div>
-            )}
-            {screen === "finish" && (
-              <span className="completion-mark">
-                <Check size={32} aria-hidden="true" />
-              </span>
-            )}
-            <h1
-              ref={heading}
-              tabIndex={-1}
-              aria-describedby={screen === "tutorial" ? "instruction-description" : undefined}
-            >
-              {title}
-            </h1>
-            {screen === "home" && <p>{homeDescription}</p>}
-            {screen === "apps" && <p>Escolha um aplicativo para aprender.</p>}
-            {screen === "tasks" && <p>Escolha uma tarefa para ver o passo a passo.</p>}
-          </div>
+              )}
+              {screen === "finish" && (
+                <span className="completion-mark">
+                  <Check size={32} aria-hidden="true" />
+                </span>
+              )}
+              {(screen === "mode" || screen === "simulation-intro") && task && (
+                <p className="section-label">
+                  <Gamepad2 size={22} aria-hidden="true" />
+                  {task.name} · {app?.name}
+                </p>
+              )}
+              <h1
+                ref={heading}
+                tabIndex={-1}
+                aria-describedby={screen === "tutorial" ? "instruction-description" : undefined}
+              >
+                {title}
+              </h1>
+              {screen === "home" && <p>{homeDescription}</p>}
+              {screen === "apps" && <p>Escolha um aplicativo para aprender.</p>}
+              {screen === "tasks" && <p>Escolha uma tarefa para aprender.</p>}
+              {screen === "simulation-intro" && <p>{simulationIntro}</p>}
+            </div>
+          )}
 
-          {screen !== "tutorial" && readingControls}
+          {screen !== "tutorial" && screen !== "simulation" && readingControls()}
 
           {screen === "home" && (
             <ul className="option-list">
@@ -498,6 +551,56 @@ export default function App() {
 
           {screen === "tasks" && taskList()}
 
+          {screen === "mode" && (
+            <ul className="option-list">
+              <li>
+                <Option {...lessonMode} icon={BookOpen} onClick={() => startTutorial(view)} />
+              </li>
+              <li>
+                <Option
+                  {...practiceMode}
+                  icon={Gamepad2}
+                  onClick={() => showSimulationIntro(view)}
+                />
+              </li>
+            </ul>
+          )}
+
+          {screen === "simulation-intro" && (
+            <div className="lesson-actions">
+              <button
+                type="button"
+                className="button button-primary"
+                onClick={() => {
+                  setSimulationProgress(false);
+                  setView({ ...view, screen: "simulation" });
+                }}
+              >
+                <Gamepad2 size={22} aria-hidden="true" />
+                Começar a praticar
+              </button>
+              <button
+                type="button"
+                className="button button-secondary"
+                onClick={() => setView({ ...view, screen: "mode" })}
+              >
+                <ArrowLeft size={22} aria-hidden="true" />
+                Voltar aos modos de aprendizagem
+              </button>
+            </div>
+          )}
+
+          {screen === "simulation" && task?.simulation && (
+            <WhatsAppSimulator
+              onProgressChange={setSimulationProgress}
+              onStepChange={resetAudio}
+              onTasks={tasks}
+              onHome={goHome}
+              renderReadingControls={readingControls}
+              reading={audio === "playing"}
+            />
+          )}
+
           {screen === "tutorial" && task && step && (
             <>
               <section aria-label="Instrução deste passo" className="instruction">
@@ -511,7 +614,7 @@ export default function App() {
                   </p>
                 )}
               </section>
-              {readingControls}
+              {readingControls()}
               <Disclosure key={stepIndex} label="Se a tela estiver diferente">
                 <p>
                   A posição dos botões pode mudar conforme o celular ou a versão do aplicativo.
@@ -532,13 +635,21 @@ export default function App() {
                 <button
                   type="button"
                   className="button button-primary"
-                  onClick={() =>
-                    setView({ ...view, screen: "tutorial", stepIndex: 0, visited: [0] })
-                  }
+                  onClick={() => startTutorial(view)}
                 >
                   <RotateCcw size={22} aria-hidden="true" />
                   Repetir tutorial
                 </button>
+                {task.simulation && (
+                  <button
+                    type="button"
+                    className="button button-secondary"
+                    onClick={() => showSimulationIntro(view)}
+                  >
+                    <Gamepad2 size={22} aria-hidden="true" />
+                    Praticar em uma simulação
+                  </button>
+                )}
                 <button type="button" className="button button-secondary" onClick={tasks}>
                   <List size={22} aria-hidden="true" />
                   Voltar às tarefas

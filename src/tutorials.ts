@@ -67,7 +67,14 @@ export type Step = {
   visual: Visual;
   note?: string;
 };
-type Task = { name: string; icon: LucideIcon; steps: Step[]; practice?: string };
+export type Simulation = "whatsapp-audio";
+type Task = {
+  name: string;
+  icon: LucideIcon;
+  steps: Step[];
+  practice?: string;
+  simulation?: Simulation;
+};
 export type LearningApp = {
   id: string;
   name: string;
@@ -131,6 +138,7 @@ export const apps: LearningApp[] = [
       {
         name: "Como enviar um áudio",
         icon: Mic,
+        simulation: "whatsapp-audio",
         practice:
           "No WhatsApp, escolha uma conversa com alguém de confiança e experimente mandar um áudio curto, como “Olá, estou praticando!”.",
         steps: [

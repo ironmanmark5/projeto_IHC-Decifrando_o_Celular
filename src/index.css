@@ -826,6 +826,128 @@
     background: var(--green-dark);
   }
 
+  .simulator {
+    container-type: inline-size;
+  }
+  .simulation-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block-end: 0.625rem;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--green);
+    border-radius: 0.625rem;
+    background: var(--green-tint);
+    color: var(--green-dark);
+    font-weight: 700;
+  }
+  .simulation-badge svg {
+    flex-shrink: 0;
+  }
+  .intro > .simulation-instruction {
+    color: var(--text);
+    font-size: calc(1.25rem * var(--reading-scale));
+    font-weight: 700;
+  }
+  .sim-phone {
+    max-inline-size: none;
+    padding: 0.75rem;
+    font-size: calc(1.125rem * var(--reading-scale));
+  }
+  .sim-phone .wa-top {
+    flex-wrap: wrap;
+    min-block-size: 3rem;
+    padding-block: 0.25rem 0.5rem;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .sim-phone .wa-top strong {
+    flex: 1 0 auto;
+    color: var(--green-dark);
+    font-size: 1.15em;
+  }
+  .sim-threads {
+    display: grid;
+    gap: 0.5rem;
+    padding-block: 0.25rem;
+  }
+  .sim-threads .wa-thread {
+    inline-size: 100%;
+    min-block-size: 3.5rem;
+    padding: 0.5rem;
+    border: 1px solid var(--line);
+    text-align: start;
+  }
+  .sim-threads .wa-thread:is(:hover, :active) {
+    background: var(--green-tint);
+  }
+  .sim-phone .wa-compose {
+    gap: 0.625rem;
+    margin-block-start: 0.5rem;
+  }
+  .sim-phone .wa-field {
+    min-block-size: 3.25rem;
+    padding: 0.5rem 0.625rem;
+    color: var(--muted);
+  }
+  .sim-phone button.wa-send {
+    inline-size: 3.25rem;
+    block-size: 3.25rem;
+  }
+  .sim-mic {
+    touch-action: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .sim-mic:is(:hover, :active) {
+    background: var(--green-dark);
+  }
+  .sim-mic[data-recording="true"] {
+    border: 3px solid #75382e;
+    background: #fff0e9;
+    color: #75382e;
+  }
+  .sim-recording-status:not(:empty) {
+    margin-block-start: 0.625rem;
+    color: #75382e;
+    font-weight: 700;
+  }
+  .sim-phone .sim-timer {
+    border-radius: 0.375rem;
+    background: #fff0e9;
+    color: #75382e;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+  .sim-sent {
+    padding: 0.5rem 0.625rem;
+  }
+  .sim-sent > span:last-child {
+    flex-basis: 100%;
+    color: var(--green-dark);
+    font-size: 0.875em;
+    font-weight: 700;
+  }
+  .sim-feedback:not(:empty) {
+    margin-block-start: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border-inline-start: 3px solid var(--green);
+    background: var(--green-tint);
+    color: var(--green-dark);
+  }
+  .sim-actions {
+    margin-block-start: 0.75rem;
+  }
+  .sim-actions .context-note {
+    margin-block-start: 0;
+  }
+  .simulator .reading-controls {
+    margin-block-start: 1rem;
+  }
+  .sim-confirm {
+    inline-size: 100%;
+  }
+
   .lesson-actions {
     display: grid;
     gap: 0.75rem;
